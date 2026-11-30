@@ -1,0 +1,205 @@
+[
+  {
+    "id": "p1",
+    "name": "Renda líquida PJ",
+    "kind": "income",
+    "amount": 760000,
+    "account": "cash"
+  },
+  {
+    "id": "p2",
+    "name": "Renda líquida CLT",
+    "kind": "income",
+    "amount": 402033,
+    "account": "cash"
+  },
+  {
+    "id": "p3",
+    "name": "Vale-alimentação (VA)",
+    "kind": "income",
+    "amount": 65000,
+    "account": "va"
+  },
+  {
+    "id": "p4",
+    "name": "Vale-refeição (VR)",
+    "kind": "income",
+    "amount": 88000,
+    "account": "vr"
+  },
+  {
+    "id": "p5",
+    "name": "Financiamento MCMV",
+    "kind": "expense",
+    "amount": 200000,
+    "account": "cash"
+  },
+  {
+    "id": "p6",
+    "name": "Energia elétrica",
+    "kind": "expense",
+    "amount": 35000,
+    "account": "cash"
+  },
+  {
+    "id": "p7",
+    "name": "Água e esgoto",
+    "kind": "expense",
+    "amount": 15000,
+    "account": "cash"
+  },
+  {
+    "id": "p8",
+    "name": "Internet",
+    "kind": "expense",
+    "amount": 13000,
+    "account": "cash"
+  },
+  {
+    "id": "p9",
+    "name": "Gás",
+    "kind": "expense",
+    "amount": 11000,
+    "account": "cash"
+  },
+  {
+    "id": "p10",
+    "name": "Provisão mensal de IPTU",
+    "kind": "expense",
+    "amount": 12500,
+    "account": "cash"
+  },
+  {
+    "id": "p11",
+    "name": "Manutenção da casa",
+    "kind": "expense",
+    "amount": 20000,
+    "account": "cash"
+  },
+  {
+    "id": "p12",
+    "name": "Celulares",
+    "kind": "expense",
+    "amount": 12000,
+    "account": "cash"
+  },
+  {
+    "id": "p13",
+    "name": "Transporte",
+    "kind": "expense",
+    "amount": 80000,
+    "account": "cash"
+  },
+  {
+    "id": "p14",
+    "name": "Psicóloga",
+    "kind": "expense",
+    "amount": 100000,
+    "account": "cash"
+  },
+  {
+    "id": "p15",
+    "name": "Supermercado (alimentos)",
+    "kind": "expense",
+    "amount": 65000,
+    "account": "va"
+  },
+  {
+    "id": "p16",
+    "name": "Supermercado (alimentos)",
+    "kind": "expense",
+    "amount": 45000,
+    "account": "cash"
+  },
+  {
+    "id": "p17",
+    "name": "Refeições fora elegíveis ao VR",
+    "kind": "expense",
+    "amount": 65000,
+    "account": "vr"
+  },
+  {
+    "id": "p18",
+    "name": "Refeições fora elegíveis ao VR",
+    "kind": "expense",
+    "amount": 0,
+    "account": "cash"
+  },
+  {
+    "id": "p19",
+    "name": "Limpeza e higiene",
+    "kind": "expense",
+    "amount": 15000,
+    "account": "cash"
+  },
+  {
+    "id": "p20",
+    "name": "Saúde e farmácia",
+    "kind": "expense",
+    "amount": 25000,
+    "account": "cash"
+  },
+  {
+    "id": "p21",
+    "name": "Assinaturas",
+    "kind": "expense",
+    "amount": 25000,
+    "account": "cash"
+  },
+  {
+    "id": "p22",
+    "name": "Lazer",
+    "kind": "expense",
+    "amount": 45000,
+    "account": "cash"
+  },
+  {
+    "id": "p23",
+    "name": "Gastos pessoais",
+    "kind": "expense",
+    "amount": 40000,
+    "account": "cash"
+  },
+  {
+    "id": "p24",
+    "name": "Móveis e eletrodomésticos",
+    "kind": "expense",
+    "amount": 0,
+    "account": "cash"
+  },
+  {
+    "id": "p25",
+    "name": "Outras despesas",
+    "kind": "expense",
+    "amount": 0,
+    "account": "cash"
+  },
+  {
+    "id": "p26",
+    "name": "Academia (casal)",
+    "kind": "expense",
+    "amount": 25000,
+    "account": "cash"
+  },
+  {
+    "id": "p27",
+    "name": "Amortização extra do financiamento",
+    "kind": "expense",
+    "amount": 100000,
+    "account": "cash"
+  },
+  {
+    "id": "p28",
+    "name": "Reserva de emergência PJ",
+    "kind": "reserve",
+    "amount": 100000,
+    "account": "cash"
+  },
+  {
+    "id": "p29",
+    "name": "Reserva de emergência CLT",
+    "kind": "reserve",
+    "amount": 50000,
+    "account": "cash"
+  }
+]
