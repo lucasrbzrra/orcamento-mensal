@@ -1,14 +1,13 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Wallet,Plus,ChevronLeft,ChevronRight,Sun,Moon,Pencil,Trash2,X,Check,ArrowDown,ArrowUp,ArrowUpDown,Filter,ArrowDownLeft,ArrowUpRight,CalendarDays,Copy,Download,CircleCheck} from 'lucide-react'
+import {Wallet,Plus,ChevronLeft,ChevronRight,Sun,Moon,Pencil,Trash2,X,Check,ArrowDown,ArrowUp,ArrowUpDown,Filter,ArrowDownLeft,ArrowUpRight,CalendarDays,Copy,Download,CircleCheck,Upload} from 'lucide-react'
 import {ExpenseChart,HistoryChart,ThemeChart,colorsByTheme} from './charts.jsx'
-import {currentMonth,monthKey,monthLabel,shiftMonth,historyRange,money,cents,getMonth,monthlyLedger,filterLedger,expenseStatus,expenseValue,expensePriority,importBudget,expenseTheme,suggestedThemes,groupThemes,sortExpenses,expenseColumns,typeLabels,priorityLevels,priorityLabels,noTheme,normalize,variablesToImport,sum} from './model.mjs'
-import initialPlan from './plan.json'
+import {currentMonth,monthKey,monthLabel,shiftMonth,historyRange,money,cents,getMonth,monthlyLedger,filterLedger,expenseStatus,expenseValue,expensePriority,expenseTheme,suggestedThemes,groupThemes,sortExpenses,expenseColumns,typeLabels,priorityLevels,priorityLabels,noTheme,normalize,variablesToImport,sum} from './model.mjs'
+import {loadMonths,saveMonths} from './storage.mjs'
 import '@fontsource-variable/geist'
 import '@fontsource/poppins/latin-600.css'
 import './style.css'
 
-const storageKey='orcamento-casal-mensal-v1'
 const themeKey='orcamento-casal-theme'
 const monthNames=Array.from({length:12},(_,index)=>{
   const value=String(index+1).padStart(2,'0')
@@ -16,16 +15,6 @@ const monthNames=Array.from({length:12},(_,index)=>{
   return {value,label:label[0].toLocaleUpperCase('pt-BR')+label.slice(1)}
 })
 const defaultFilters={query:'',type:'',theme:'',priority:'',min:'',max:''}
-
-function loadMonths() {
-  try {
-    const saved=JSON.parse(localStorage.getItem(storageKey))
-    if(saved&&Object.keys(saved).length&&Object.keys(saved).every(monthKey))return saved
-    const legacy=JSON.parse(localStorage.getItem('orcamento-casal-v1'))
-    if(Array.isArray(legacy?.plan)&&Array.isArray(legacy?.entries))return importBudget(legacy.plan,legacy.entries,currentMonth())
-  } catch {}
-  return importBudget(initialPlan,[],currentMonth())
-}
 
 function MonthFields({month,prefix='',autoFocus=false}) {
   const [year,number]=month.split('-')
@@ -37,6 +26,61 @@ function MonthFields({month,prefix='',autoFocus=false}) {
 
 function monthFrom(fields,prefix='') {
   return `${fields.get(prefix+'year')}-${fields.get(prefix+'month')}`
+}
+
+function WorkbookImport({months,selectedMonth,onSave}) {
+  const [preview,setPreview]=useState(null)
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState('')
+  async function selectFile(event) {
+    const file=event.target.files[0]
+    event.target.value=''
+    if(!file)return
+    setBusy(true)
+    setError('')
+    setPreview(null)
+    try {
+      const {readMonthWorkbook}=await import('./import-month.mjs')
+      setPreview({...await readMonthWorkbook(await file.arrayBuffer()),name:file.name})
+    }catch(error){setError(error.message)}
+    finally{setBusy(false)}
+  }
+  async function template() {
+    setError('')
+    try {
+      const {downloadTemplate}=await import('./export-month.mjs')
+      await downloadTemplate(selectedMonth)
+    }catch{setError('Não foi possível baixar o template. Tente novamente.')}
+  }
+  function submit(event) {
+    event.preventDefault()
+    const fields=new FormData(event.currentTarget)
+    const month=monthFrom(fields)
+    if(!monthKey(month)){setError('Informe um mês e um ano válidos.');return}
+    if(Object.hasOwn(months,month)&&!fields.has('replace')){
+      setError('Esse mês já existe. Marque a opção de substituição para prosseguir ou escolha outro mês.')
+      return
+    }
+    onSave(month,preview.record)
+    setPreview(null)
+    setError('')
+  }
+  return <section className="panel workbook-import" aria-labelledby="import-workbook-heading">
+    <div className="brand import-icon"><span><Upload size={18}/></span></div>
+    <h2 id="import-workbook-heading">Importar orçamento</h2>
+    <p>Use o template em Excel, a planilha com a aba Orçamento ou um arquivo exportado do painel.</p>
+    <div className="workbook-actions">
+      <label className="primary workbook-file"><Upload size={15} aria-hidden="true"/> {busy?'Lendo planilha…':'Selecionar arquivo .xlsx'}<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={selectFile} disabled={busy}/></label>
+      <button className="secondary" type="button" onClick={template}><Download size={15} aria-hidden="true"/> Baixar template (.xlsx)</button>
+    </div>
+    {error&&<p className="picker-error" role="alert">{error}</p>}
+    {preview&&<form className="import-workbook-preview" onSubmit={submit} key={preview.name+'-'+preview.month} onInput={()=>setError('')}>
+      <p><strong>{preview.name}</strong> · Saldo inicial de {money(preview.record.balance)} · {preview.record.expenses.length} despesas</p>
+      <MonthFields month={preview.month??selectedMonth}/>
+      {Object.keys(months).length>0&&<label className="replace-month"><input type="checkbox" name="replace"/> Substituir os dados do mês, caso ele já exista</label>}
+      <button className="primary" type="submit">Importar mês</button>
+    </form>}
+  </section>
 }
 
 function MonthPicker({month,range,onChoose,onClose}) {
@@ -319,7 +363,9 @@ function History({rows,month,filtered,onChoose}) {
 }
 
 function App() {
-  const [months,setMonths]=useState(loadMonths)
+  const [months,setMonths]=useState(null)
+  const [showWorkbook,setShowWorkbook]=useState(false)
+  const writes=useRef(Promise.resolve())
   const [month,setMonth]=useState(currentMonth)
   const [choosingMonth,setChoosingMonth]=useState(false)
   const [historyInterval,setHistoryInterval]=useState(null)
@@ -332,20 +378,22 @@ function App() {
   const [filters,setFilters]=useState(defaultFilters)
   const [notice,setNotice]=useState('')
   const [storageFailed,setStorageFailed]=useState(false)
-  const budget=getMonth(months,month)
+  const records=months??{}
+  const hasMonths=Object.keys(records).length>0
+  const budget=getMonth(records,month)
   const active=Object.values(filters).filter(value=>value.trim()!=='').length
   const filtered=active>0
-  const fullLedger=monthlyLedger(months,month)
+  const fullLedger=monthlyLedger(records,month)
   const ledger=filtered?filterLedger(fullLedger,filters):fullLedger
   const summary=ledger.get(month)
   const filterGroups=groupThemes([...fullLedger.values()].flatMap(row=>row.expenses))
   const groups=groupThemes(budget.expenses)
   const realizedGroups=groupThemes(summary.realized)
   const themes=[...new Map([...suggestedThemes,...groups.map(group=>group.name)].map(name=>[normalize(name),name])).values()]
-  const history=[...ledger.values()].filter(row=>Object.hasOwn(months,row.month)).reverse()
+  const history=[...ledger.values()].filter(row=>Object.hasOwn(records,row.month)).reverse()
   const firstDefaultMonth=shiftMonth(month,-5)
   const interval=historyInterval??[monthKey(firstDefaultMonth)?firstDefaultMonth:'1900-01',month]
-  const chartRows=historyInterval||Object.hasOwn(months,month)?history:[...history,summary]
+  const chartRows=historyInterval||Object.hasOwn(records,month)?history:[...history,summary]
   const chartHistory=historyRange(chartRows,...interval)
   const monthPicker=useRef(null)
 
@@ -355,8 +403,21 @@ function App() {
     try{localStorage.setItem(themeKey,theme)}catch{}
   },[theme])
   useEffect(()=>{
-    try{localStorage.setItem(storageKey,JSON.stringify(months));setStorageFailed(false)}
-    catch{setStorageFailed(true)}
+    let live=true
+    loadMonths().then(saved=>{
+      if(!live)return
+      const current=currentMonth()
+      setMonth(Object.hasOwn(saved,current)?current:Object.keys(saved).sort().at(-1)??current)
+      setMonths(saved)
+    }).catch(()=>{
+      if(live)setStorageFailed(true)
+    })
+    return ()=>{live=false}
+  },[])
+  useEffect(()=>{
+    if(months===null)return
+    writes.current=writes.current.catch(()=>{}).then(()=>saveMonths(months))
+    writes.current.then(()=>setStorageFailed(false),()=>setStorageFailed(true))
   },[months])
   useEffect(()=>{
     if(!notice)return
@@ -380,8 +441,8 @@ function App() {
   function updateMonth(change) {
     setMonths(previous=>{
       const existing=getMonth(previous,month)
-      const {balance,expenses,destination}=change(existing)
-      return {...previous,[month]:{balance,expenses,destination}}
+      const {balance,expenses,destination,openingCredit}=change(existing)
+      return {...previous,[month]:{balance,expenses,destination,openingCredit}}
     })
   }
   function saveExpense(item) {
@@ -402,7 +463,7 @@ function App() {
     monthPicker.current.focus()
   }
   const previous=shiftMonth(month,-1),next=shiftMonth(month,1)
-  const source=months[previous]
+  const source=records[previous]
   const candidates=importingVariables?variablesToImport(source?.expenses??[],budget.expenses):[]
   function importVariables(selected) {
     updateMonth(old=>{
@@ -414,12 +475,19 @@ function App() {
   }
   return <>
     <header className="topbar"><div className="layout header-inner">
-      <div className="brand"><span><Wallet size={18}/></span><h1>Orçamento do casal</h1></div>
+      <div className="brand"><span><Wallet size={18}/></span><h1>Controle Financeiro</h1></div>
       <button className="icon-btn theme-toggle" type="button" title="Alternar tema" aria-label="Tema escuro" aria-pressed={theme==='dark'} onClick={()=>setTheme(current=>current==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button>
     </div></header>
     <main className="layout">
-      {storageFailed&&<p className="storage-error" role="alert">O navegador não conseguiu salvar as alterações.</p>}
-      <div className="month-heading">
+      {storageFailed&&<p className="storage-error" role="alert">O armazenamento do navegador está indisponível. Verifique as permissões e recarregue a página.</p>}
+      {months===null&&!storageFailed&&<p role="status">Carregando orçamentos…</p>}
+      {months!==null&&(!hasMonths||showWorkbook)&&<WorkbookImport months={records} selectedMonth={month} onSave={(key,record)=>{
+        setMonths(previous=>({...previous,[key]:record}))
+        setMonth(key)
+        setShowWorkbook(false)
+        setNotice('Orçamento importado.')
+      }}/>}
+      {hasMonths&&<><div className="month-heading">
         <div className="month-title"><p><CalendarDays size={14}/> Visão mensal</p><h2>{monthLabel(month)}</h2></div>
         <div className="month-actions">
           <div className="month-control">
@@ -429,6 +497,7 @@ function App() {
             </button>
             <button className="icon-btn" aria-label="Próximo mês" disabled={!monthKey(next)} onClick={()=>chooseMonth(next)}><ChevronRight size={18}/></button>
           </div>
+          <button className="secondary" type="button" aria-expanded={showWorkbook} onClick={()=>setShowWorkbook(current=>!current)}><Upload size={15} aria-hidden="true"/> Importar Excel</button>
           <button className="secondary" type="button" title="Exportar o mês completo em Excel" disabled={exporting} onClick={exportMonth}>
             <Download size={16} aria-hidden="true"/> {exporting?'Exportando…':'Exportar mês (.xlsx)'}
           </button>
@@ -444,7 +513,7 @@ function App() {
       </div>
       <Expenses theme={theme} expenses={summary.expenses} totalCount={budget.expenses.length} total={summary.total} onImport={()=>setImportingVariables(true)} onAdd={()=>setEditor({mode:'edit'})} onEdit={item=>setEditor({mode:'edit',item})} onRealize={item=>setEditor({mode:'realize',item})} onDelete={item=>setEditor({mode:'delete',item})}/>
       {(summary.expenses.some(row=>expenseStatus(row)!=='regular')||(!filtered&&budget.destination))&&<UnusedBudget summary={summary} filtered={filtered} destination={budget.destination} onChange={destination=>updateMonth(old=>({...old,destination}))}/>}
-      <History rows={history} month={month} filtered={filtered} onChoose={openHistory}/>
+      <History rows={history} month={month} filtered={filtered} onChoose={openHistory}/></>}
     </main>
     {choosingMonth&&<MonthPicker month={month} onClose={()=>setChoosingMonth(false)} onChoose={selected=>{chooseMonth(selected);setChoosingMonth(false)}}/>}
     {choosingInterval&&<MonthPicker range={interval} onClose={()=>setChoosingInterval(false)} onChoose={range=>{setHistoryInterval(range);setChoosingInterval(false)}}/>}

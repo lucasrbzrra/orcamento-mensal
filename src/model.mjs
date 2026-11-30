@@ -57,26 +57,22 @@ export function monthlyLedger(months,selected) {
   const recorded={...months,[selected]:getMonth(months,selected)}
   const ledger=new Map()
   for (const month of Object.keys(recorded).sort()) {
-    const incoming=ledger.get(shiftMonth(month,-1))?.carry??0
     const record=recorded[month]
+    const incoming=ledger.get(shiftMonth(month,-1))?.carry??record.openingCredit??0
     ledger.set(month,{month,balance:record.balance+incoming,incoming,expenses:record.expenses,...results(record,incoming)})
   }
   return ledger
 }
 
 const fixedNames=new Set(['Financiamento MCMV','Internet','Provisão mensal de IPTU','Celulares','Psicóloga','Assinaturas','Academia (casal)','Amortização extra do financiamento'])
+export const typeForExpense=(name,reserve=false)=>reserve||fixedNames.has(name)?'fixed':'variable'
 function toExpense(row) {
-  const type=row.kind==='reserve'||fixedNames.has(row.name)?'fixed':'variable'
+  const type=typeForExpense(row.name,row.kind==='reserve')
   return {id:row.id,name:row.name,amount:row.amount,type}
 }
 
-export function importBudget(plan, entries, month) {
-  const cashPlan=plan.filter(row=>row.account==='cash')
-  const plannedBalance=sum(cashPlan.filter(row=>row.kind==='income'))
+export function importBudget(entries) {
   const cashEntries=entries.filter(row=>row.account==='cash'&&monthKey(row.date?.slice(0,7)))
-  if (!cashEntries.length) return {
-    [month]:{balance:plannedBalance,expenses:cashPlan.filter(row=>row.kind!=='income'&&row.amount>0).map(toExpense),fromPlan:true}
-  }
   const grouped=new Map()
   for (const row of cashEntries) {
     const key=row.date.slice(0,7)
@@ -84,7 +80,7 @@ export function importBudget(plan, entries, month) {
     grouped.get(key).push(row)
   }
   const months={}
-  let priorBalance=plannedBalance
+  let priorBalance=0
   for (const key of [...grouped.keys()].sort()) {
     const rows=grouped.get(key)
     const incomes=rows.filter(row=>row.kind==='income')

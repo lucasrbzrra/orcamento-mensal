@@ -331,3 +331,17 @@ dialog[open], .toast { animation: enter 170ms ease-out both; }
 
 .icon-btn.realize-btn { color: var(--opening); }
 .icon-btn.realize-btn:hover { background: var(--opening-fill); color: var(--opening); }
+
+.workbook-import { width: 100%; max-width: 660px; justify-self: center; display: grid; gap: 10px; padding: clamp(18px,4vw,32px); }
+.workbook-import h2 { font-size: 1.25rem; }
+.workbook-import p { font-size: var(--text-ui); }
+.workbook-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.workbook-file { position: relative; cursor: pointer; }
+.workbook-file:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+.workbook-file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.import-workbook-preview { display: grid; gap: 10px; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--border); }
+.import-workbook-preview .form-grid label { display: grid; gap: 4px; font-size: var(--text-ui); }
+.import-workbook-preview .form-grid input, .import-workbook-preview select { width: 100%; min-width: 0; }
+.import-workbook-preview .primary { justify-self: start; }
+.replace-month { display: flex; align-items: center; gap: 7px; font-size: var(--text-ui); }
+.replace-month input { min-height: 0; }
